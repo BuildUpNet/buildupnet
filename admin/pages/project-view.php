@@ -359,7 +359,7 @@ include __DIR__ . '/../includes/admin-header.php';
         </div>
         <?php if ($showPrice): ?>
         <div class="card" style="margin-bottom:20px;">
-            <div class="card-header"><h2>Money</h2></div>
+            <div class="card-header"><h2>Money</h2><?php if (can('billing.manage')): ?><a class="abtn abtn-primary abtn-sm" href="project-billing.php?id=<?php echo (int)$project['id']; ?>">Billing</a><?php endif; ?></div>
             <div class="card-body"><dl class="facts one-col">
                 <div><dt>Project price</dt><dd style="font-size:1.25rem;font-weight:700;"><?php echo inr($project['price']); ?></dd></div>
                 <div><dt>Received</dt><dd><?php echo inr($project['advance_paid']); ?></dd></div>

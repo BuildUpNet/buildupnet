@@ -10,6 +10,28 @@ $me    = dbRow("SELECT id, name, created_at FROM admin_users WHERE id = ?", 'i',
 $sched = attSchedule($uid);
 $today = date('Y-m-d');
 
+// ---- ask for a correction (forgot to check in / check out): goes to the owner or a manager for approval ----
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'request_fix') {
+    csrfCheck();
+    $d  = attDateOrNull($_POST['att_date'] ?? '');
+    $ci = attTimeOrNull($_POST['check_in'] ?? ''); $co = attTimeOrNull($_POST['check_out'] ?? '');
+    $rs = mb_substr(plainText((string)($_POST['reason'] ?? '')), 0, 255);
+    $e = null;
+    if (!attCorrReady()) $e = 'Corrections are not switched on yet. Ask the owner to run upgrade-attendance-corrections.sql.';
+    elseif (!$d || $d > $today || $d < date('Y-m-d', strtotime('-14 days'))) $e = 'Choose a date from the last 14 days.';
+    elseif ($ci === null && $co === null) $e = 'Enter the check-in time, the check-out time, or both.';
+    elseif ($ci !== null && $co !== null && $ci === $co) $e = 'Check-in and check-out cannot be the same time.';
+    elseif (mb_strlen($rs) < 5) $e = 'Write a short reason (for example: forgot to check out, was at the client site).';
+    if (!$e) {
+        $old = dbRow("SELECT id FROM attendance_corrections WHERE user_id = ? AND att_date = ? AND status = 'pending'", 'is', [$uid, $d]);
+        if ($old) { $st = $conn->prepare("UPDATE attendance_corrections SET check_in = ?, check_out = ?, reason = ? WHERE id = ?"); $st->bind_param('sssi', $ci, $co, $rs, $old['id']); }
+        else { $st = $conn->prepare("INSERT INTO attendance_corrections (user_id, att_date, check_in, check_out, reason) VALUES (?,?,?,?,?)"); $st->bind_param('issss', $uid, $d, $ci, $co, $rs); }
+        $st->execute();
+    }
+    flashMessage($e ? 'error' : 'success', $e ?? 'Request sent. Your manager will approve or reject it.');
+    header('Location: attendance.php#fix'); exit;
+}
+
 // ---- punch (always for the logged-in person only; the time is the server's clock, never the browser's) ----
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrfCheck();
@@ -113,7 +135,7 @@ $ajaxBtn = fn($act, $label, $cls) => postButton('attendance.php', ['action' => $
                 <span class="abadge abadge-blue">You are on leave today</span>
             <?php else: ?>
                 <?php echo $state === 'in'      ? $ajaxBtn('check_in', 'Check in', 'abtn abtn-primary punch') : ''; ?>
-                <?php echo $state === 'working' ? $ajaxBtn('lunch_out', 'Start lunch', 'abtn abtn-blue punch') . $ajaxBtn('check_out', 'Check out', 'abtn abtn-primary punch') : ''; ?>
+                <?php echo $state === 'working' ? (empty($rec['lunch_out']) ? $ajaxBtn('lunch_out', 'Start lunch', 'abtn abtn-blue punch') : '') . $ajaxBtn('check_out', 'Check out', 'abtn abtn-primary punch') : ''; ?>
                 <?php echo $state === 'lunch'   ? $ajaxBtn('lunch_in', 'Back from lunch', 'abtn abtn-blue punch') : ''; ?>
                 <?php echo $state === 'break'   ? $ajaxBtn('break_in', "I'm back", 'abtn abtn-primary punch') : ''; ?>
                 <?php if ($state === 'done'): ?><span class="abadge abadge-green">Day complete — worked <?php echo attDur(attWorked($rec, $sched)); ?></span><?php endif; ?>
@@ -151,6 +173,30 @@ $ajaxBtn = fn($act, $label, $cls) => postButton('attendance.php', ['action' => $
         <?php endif; ?>
     </div>
 </div>
+</div>
+
+<?php $myFix = attCorrReady() ? dbRows("SELECT * FROM attendance_corrections WHERE user_id = ? ORDER BY id DESC LIMIT 8", 'i', [$uid]) : []; ?>
+<div class="card" id="fix" style="margin-bottom:24px;">
+    <div class="card-header"><h2>Forgot to check in or out?</h2></div>
+    <div class="card-body">
+        <?php if (!attCorrReady()): ?><p class="td-muted" style="margin:0;">Corrections are not switched on yet (the owner must run <b>upgrade-attendance-corrections.sql</b> once).</p>
+        <?php else: ?>
+        <p class="td-muted" style="margin:0 0 12px;">Send the correct time to your manager. When it is approved, your attendance is updated.</p>
+        <form method="POST" action="attendance.php"><?php echo csrfField(); ?><input type="hidden" name="action" value="request_fix">
+            <div class="out-grid">
+                <select name="att_date" required><?php for ($i = 0; $i <= 14; $i++): $dv = date('Y-m-d', strtotime("-$i days")); ?><option value="<?php echo $dv; ?>"><?php echo clean(date('D, j M', strtotime($dv))) . ($i === 0 ? ' (today)' : ''); ?></option><?php endfor; ?></select>
+                <label class="td-muted" style="display:flex;align-items:center;gap:6px;">In <input type="time" name="check_in"></label>
+                <label class="td-muted" style="display:flex;align-items:center;gap:6px;">Out <input type="time" name="check_out"></label>
+                <input type="text" name="reason" maxlength="255" placeholder="Reason — e.g. forgot to check out" required>
+                <button class="abtn abtn-primary" type="submit">Send request</button>
+            </div>
+        </form>
+        <?php if ($myFix): ?><div style="overflow-x:auto;margin-top:14px;"><table class="admin-table table-cards"><thead><tr><th>Date</th><th>In</th><th>Out</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+            <?php foreach ($myFix as $f): ?><tr><td data-label="Date"><?php echo clean(date('D, j M', strtotime($f['att_date']))); ?></td><td data-label="In"><?php echo attHm($f['check_in']); ?></td><td data-label="Out"><?php echo attHm($f['check_out']); ?></td><td data-label="Reason" class="td-muted"><?php echo clean((string)$f['reason']); ?></td>
+                <td data-label="Status"><span class="abadge <?php echo ['pending' => 'abadge-orange', 'approved' => 'abadge-green', 'rejected' => 'abadge-red'][$f['status']] ?? 'abadge-grey'; ?>"><?php echo clean(ucfirst($f['status'])); ?></span><?php echo $f['decision_note'] ? '<div class="td-muted">' . clean((string)$f['decision_note']) . '</div>' : ''; ?></td></tr><?php endforeach; ?>
+        </tbody></table></div><?php endif; ?>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div data-region="month">

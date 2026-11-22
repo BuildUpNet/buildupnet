@@ -4,6 +4,38 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 requireLogin();
 requirePermission('attendance.manage');
 
+// ---- approve / reject a correction request sent by a team member ----
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['fix_approve', 'fix_reject'], true) && attCorrReady()) {
+    csrfCheck();
+    $fx = dbRow("SELECT c.*, u.role AS urole FROM attendance_corrections c JOIN admin_users u ON u.id = c.user_id WHERE c.id = ? AND c.status = 'pending'", 'i', [(int)($_POST['id'] ?? 0)]);
+    $mine = currentUserId();
+    if (!$fx) flashMessage('error', 'That request was already handled.');
+    elseif (!attCanManage((string)$fx['urole'])) flashMessage('error', 'Only the owner can change an owner\'s attendance.');
+    elseif (($_POST['action'] ?? '') === 'fix_reject') {
+        $why = mb_substr(plainText((string)($_POST['note'] ?? '')), 0, 255);
+        $st = $conn->prepare("UPDATE attendance_corrections SET status = 'rejected', decided_by_id = ?, decided_at = NOW(), decision_note = ? WHERE id = ?"); $st->bind_param('isi', $mine, $why, $fx['id']); $st->execute();
+        flashMessage('success', 'Request rejected.');
+    } else {
+        $old = dbRow("SELECT * FROM attendance WHERE user_id = ? AND att_date = ?", 'is', [(int)$fx['user_id'], $fx['att_date']]);
+        $ci = $fx['check_in'] ?: ($old['check_in'] ?? null); $co = $fx['check_out'] ?: ($old['check_out'] ?? null);
+        if ($ci === null) flashMessage('error', 'There is no check-in time for that day. Open the day in Team Attendance and enter it yourself.');
+        elseif ($co !== null && attMin($co) === attMin($ci)) flashMessage('error', 'Check-in and check-out would be the same time. Reject it or edit the day.');
+        else {
+            $sc = attSchedule((int)$fx['user_id']);
+            $full = array_merge($old ?? [], ['check_in' => $ci, 'check_out' => $co]);
+            $w = $co !== null ? attWorked($full, $sc) : null;
+            $status = ($w !== null && $w < attPlanned($sc) / 2) ? 'half_day' : 'present';
+            $note = mb_substr('Corrected on request: ' . $fx['reason'], 0, 255);
+            $st = $conn->prepare("INSERT INTO attendance (user_id, att_date, status, check_in, check_out, note, marked_by_id) VALUES (?,?,?,?,?,?,?)
+                                  ON DUPLICATE KEY UPDATE status = VALUES(status), check_in = VALUES(check_in), check_out = VALUES(check_out), note = VALUES(note), marked_by_id = VALUES(marked_by_id)");
+            $uidFx = (int)$fx['user_id']; $st->bind_param('isssssi', $uidFx, $fx['att_date'], $status, $ci, $co, $note, $mine); $st->execute();
+            $st = $conn->prepare("UPDATE attendance_corrections SET status = 'approved', decided_by_id = ?, decided_at = NOW() WHERE id = ?"); $st->bind_param('ii', $mine, $fx['id']); $st->execute();
+            flashMessage('success', 'Approved. Attendance updated.');
+        }
+    }
+    header('Location: attendance-manage.php' . (isset($_GET['view']) ? '?view=' . urlencode((string)$_GET['view']) : '')); exit;
+}
+
 $view  = (string)($_GET['view'] ?? 'day');
 if (!in_array($view, ['day', 'month', 'user'], true)) $view = 'day';
 $staff = attStaff(true);
@@ -71,6 +103,24 @@ $pageTitle = 'Team Attendance';
 include __DIR__ . '/../includes/admin-header.php';
 ?>
 <?php renderFlash(); ?>
+<?php $pendFix = attCorrReady() ? dbRows("SELECT c.*, u.name AS who, u.role AS urole FROM attendance_corrections c JOIN admin_users u ON u.id = c.user_id WHERE c.status = 'pending' ORDER BY c.created_at LIMIT 50") : []; ?>
+<?php if ($pendFix): ?>
+<div class="card" style="margin-bottom:20px;border-left:4px solid #E6A23C;">
+    <div class="card-header"><h2>Correction requests (<?php echo count($pendFix); ?>)</h2></div>
+    <div style="overflow-x:auto;"><table class="admin-table table-cards"><thead><tr><th>Who</th><th>Date</th><th>In</th><th>Out</th><th>Reason</th><th>Actions</th></tr></thead><tbody>
+    <?php foreach ($pendFix as $f): ?><tr>
+        <td data-label="Who" class="td-title"><?php echo clean($f['who']); ?></td>
+        <td data-label="Date"><?php echo clean(date('D, j M', strtotime($f['att_date']))); ?></td>
+        <td data-label="In"><?php echo attHm($f['check_in']); ?></td><td data-label="Out"><?php echo attHm($f['check_out']); ?></td>
+        <td data-label="Reason" class="td-muted"><?php echo clean((string)$f['reason']); ?></td>
+        <td data-label="Actions"><div class="btn-group">
+            <?php echo postButton('attendance-manage.php', ['action' => 'fix_approve', 'id' => $f['id']], 'Approve', 'abtn abtn-primary abtn-sm'); ?>
+            <?php echo postButton('attendance-manage.php', ['action' => 'fix_reject', 'id' => $f['id']], 'Reject', 'abtn abtn-danger abtn-sm', 'Reject this request?'); ?>
+            <a class="abtn abtn-outline abtn-sm" href="attendance-edit.php?user=<?php echo (int)$f['user_id']; ?>&date=<?php echo clean($f['att_date']); ?>">Open day</a>
+        </div></td></tr><?php endforeach; ?>
+    </tbody></table></div>
+</div>
+<?php endif; ?>
 <div data-region="board"<?php echo ($view === 'day' && $date === $today) ? ' data-refresh="30"' : ''; ?>>
 <?php echo attTabs($view === 'user' ? 'month' : $view); ?>
 

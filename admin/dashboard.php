@@ -63,7 +63,7 @@ if (projFlowReady() && (can('projects.view_all') || can('projects.view_own'))) {
     $sqlDue = "FROM project_developers pd JOIN admin_users au ON au.id = pd.user_id AND au.role = 'developer' AND au.is_active = 1 JOIN client_projects p ON p.id = pd.project_id AND p.status = 'in_progress'
                LEFT JOIN project_updates r ON r.project_id = pd.project_id AND r.user_id = pd.user_id AND r.kind = 'daily' AND r.report_date = ? WHERE r.id IS NULL";
     if ($isDev) $dueMine = dbRows("SELECT p.id, p.name " . $sqlDue . " AND pd.user_id = ? ORDER BY p.name", 'si', [$tdy, currentUserId()]);
-    else $cards[] = ['orange', 'doc', (int)(dbRow("SELECT COUNT(*) AS c " . $sqlDue, 's', [$tdy])['c'] ?? 0), 'Daily reports pending today'];
+    else $cards[] = ['orange', 'doc', (int)(dbRow("SELECT COUNT(*) AS c " . $sqlDue, 's', [$tdy])['c'] ?? 0), 'Daily reports pending today', 'pages/daily-reports.php'];
 }
 ?>
 <?php
@@ -126,11 +126,11 @@ $stateMap = ['in' => ['Not checked in', 'grey'], 'working' => ['Working', 'green
     <span><?php foreach ($dueMine as $i => $dm): ?><?php echo $i ? ', ' : ''; ?><a href="pages/project-view.php?id=<?php echo (int)$dm['id']; ?>" style="color:var(--a-blue);font-weight:600;"><?php echo clean($dm['name']); ?></a><?php endforeach; ?></span></div>
 <?php endif; ?>
 <div class="stat-cards">
-<?php foreach ($cards as [$colour, $icon, $num, $label]): ?>
-    <div class="stat-card">
+<?php foreach ($cards as $card): [$colour, $icon, $num, $label] = $card; $cardHref = $card[4] ?? ''; ?>
+    <<?php echo $cardHref ? 'a href="' . clean($cardHref) . '" style="text-decoration:none;color:inherit;"' : 'div'; ?> class="stat-card">
         <div class="stat-card-icon <?php echo $colour; ?>"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><?php echo $ico[$icon]; ?></svg></div>
         <div><div class="stat-card-num"><?php echo (int)$num; ?></div><div class="stat-card-label"><?php echo clean($label); ?></div></div>
-    </div>
+    </<?php echo $cardHref ? 'a' : 'div'; ?>>
 <?php endforeach; ?>
 </div>
 

@@ -67,6 +67,8 @@ if (can('projects.view_all') || can('projects.view_own')) {
     echo '<span class="sidebar-section-label"><span class="sb-text">Projects</span></span>';
     $nav('pages/projects.php', 'folder', can('projects.view_all') ? 'All Projects' : 'My Projects', in_array($pg, ['projects.php', 'project-view.php'], true));
     if (can('projects.create')) $nav('pages/project-edit.php', 'plus', 'New Project', $pg === 'project-edit.php');
+    if (can('projects.view_all')) $nav('pages/daily-reports.php', 'file', 'Daily Reports', $pg === 'daily-reports.php');
+    if (can('billing.manage')) $nav('pages/billing.php', 'file', 'Billing', in_array($pg, ['billing.php', 'project-billing.php', 'invoice-print.php'], true));
 }
 if (can('attendance.self')) {
     echo '<span class="sidebar-section-label"><span class="sb-text">Attendance</span></span>';
@@ -74,7 +76,7 @@ if (can('attendance.self')) {
     $pl = 0; if (can('attendance.manage')) { $pl = (int)(dbRow("SELECT COUNT(*) AS c FROM leave_requests WHERE status = 'pending'")['c'] ?? 0); }
     $nav('pages/leaves.php', 'calendar', 'Leave', $pg === 'leaves.php', $pl);
     if (can('attendance.manage')) {
-        $nav('pages/attendance-manage.php', 'users', 'Team Attendance', in_array($pg, ['attendance-manage.php', 'attendance-edit.php'], true));
+        $nav('pages/attendance-manage.php', 'users', 'Team Attendance', in_array($pg, ['attendance-manage.php', 'attendance-edit.php'], true), attCorrPendingCount());
         $nav('pages/schedules.php', 'sliders', 'Work Timings', $pg === 'schedules.php');
         $nav('pages/holidays.php', 'sun', 'Holidays', $pg === 'holidays.php');
     }

@@ -584,3 +584,9 @@ button { cursor: pointer; font-family: inherit; }
 @media (max-width: 768px) { .punch-times { grid-template-columns: 1fr 1fr; } .dash-hero { padding: 18px; } .dash-hero h2 { font-size: 1.15rem; } .quick-actions { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 380px) { .quick-actions { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .stat-card { transition: none; } }
+
+/* project billing */
+.bill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.bill-item { display: grid; grid-template-columns: 3fr 1fr 1.2fr; gap: 10px; margin-bottom: 8px; }
+.bill-grid select, .bill-grid input, .bill-item input { min-height: 44px; border: 1px solid var(--a-border); border-radius: 8px; padding: 0 12px; font: inherit; width: 100%; background: #fff; box-sizing: border-box; }
+@media (max-width: 768px) { .bill-item { grid-template-columns: 1fr 1fr; } .bill-item input:first-child { grid-column: 1 / -1; } }

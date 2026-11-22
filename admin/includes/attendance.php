@@ -187,6 +187,13 @@ function attDateOrNull($v): ?string {
 function attMonthParam($v): string { return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string)$v) ? (string)$v : date('Y-m'); }
 
 
+/** True when upgrade-attendance-corrections.sql has been run (the page keeps working without it). */
+function attCorrReady(): bool {
+    static $ok = null;
+    if ($ok === null) { global $conn; try { $conn->query("SELECT 1 FROM attendance_corrections LIMIT 1"); $ok = true; } catch (Throwable $e) { $ok = false; } }
+    return $ok;
+}
+function attCorrPendingCount(): int { return attCorrReady() ? (int)(dbRow("SELECT COUNT(*) AS c FROM attendance_corrections WHERE status = 'pending'")['c'] ?? 0) : 0; }
 /** Staff list for team pages. Managers see everybody; only the owner may change an owner's records. */
 function attStaff(bool $activeOnly = true): array {
     return dbRows("SELECT id, name, username, role, is_active, created_at FROM admin_users" . ($activeOnly ? " WHERE is_active = 1" : "") . " ORDER BY FIELD(role,'owner','manager','developer'), name");

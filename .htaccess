@@ -13,7 +13,7 @@ RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://buildupnet.com%{REQUEST_URI} [R=301,L]
 
 # 2. Protect sensitive files
-<FilesMatch "(?i)^(\.env|\.htaccess|\.htpasswd|composer\.(json|lock)|db-config(\.sample)?\.php|spam-url\.txt|.*\.(sql|bak|dump|ini|log|conf|sqlite|old|orig|swp|zip|tar|gz))$">
+<FilesMatch "(?i)^(\.env|\.htaccess|\.htpasswd|composer\.(json|lock)|db-config(\.sample)?\.php|.*\.(sql|bak|dump|ini|log|conf|sqlite|old|orig|swp|zip|tar|gz))$">
     Require all denied
 </FilesMatch>
 
