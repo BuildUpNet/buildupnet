@@ -116,7 +116,7 @@ if (can('users')) {
             </div>
             <a href="<?php echo SITE_URL; ?>/" target="_blank" rel="noopener" class="sidebar-view-site" title="View Website"><svg class="ni" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg><span class="sb-text">View Website</span></a>
             <a href="<?php echo adminUrl('pages/password.php'); ?>" class="sidebar-view-site <?php echo currentAdminPage() === 'password.php' ? 'on' : ''; ?>" title="Change Password"><svg class="ni" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-key"/></svg><span class="sb-text">Change Password</span></a>
-            <form method="POST" action="<?php echo adminUrl('logout.php'); ?>" style="display:inline;margin:0;padding:0;"><?php echo csrfField(); ?><button type="submit" class="sidebar-logout" title="Logout" style="background:none;border:none;cursor:pointer;color:inherit;font:inherit;display:flex;align-items:center;gap:inherit;width:100%;padding:inherit;"><svg class="ni" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logout"/></svg><span class="sb-text">Logout</span></button></form>
+            <form method="POST" action="<?php echo adminUrl('logout.php'); ?>"><?php echo csrfField(); ?><button type="submit" class="sidebar-logout" title="Logout"><svg class="ni" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logout"/></svg><span class="sb-text">Logout</span></button></form>
         </div>
     </aside>
     <div class="sb-overlay" id="sbOverlay"></div>
@@ -128,9 +128,10 @@ if (can('users')) {
             <h1 class="admin-page-title"><?php echo htmlspecialchars($pageTitle ?? 'Dashboard'); ?></h1>
             <div class="admin-topbar-right">
                 <span class="admin-user">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    <?php echo clean($_SESSION['admin_name'] ?? 'Admin'); ?> · <?php echo clean(ROLE_LABELS[currentRole()] ?? ''); ?>
+                    <span class="tb-avatar" aria-hidden="true"><?php echo clean(mb_strtoupper(mb_substr((string)($_SESSION['admin_name'] ?? 'A'), 0, 1))); ?></span>
+                    <span class="tb-who"><b><?php echo clean($_SESSION['admin_name'] ?? 'Admin'); ?></b><small><?php echo clean(ROLE_LABELS[currentRole()] ?? ''); ?></small></span>
                 </span>
+                <form method="POST" action="<?php echo adminUrl('logout.php'); ?>"><?php echo csrfField(); ?><button type="submit" class="topbar-logout" title="Logout" aria-label="Logout"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-logout"/></svg><span>Logout</span></button></form>
             </div>
         </header>
 

@@ -1087,3 +1087,35 @@ body { background: var(--color-bg); }
 .glance-list { display: grid; gap: 8px; font-size: 0.95rem; }
 .glance-list li { overflow-wrap: anywhere; }
 .td-updated { margin-top: 10px; font-size: 0.8rem; color: var(--color-slate); }
+
+/* ===== Team (About page): portrait cards ===== */
+.team-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 36px; }
+.team-card { position: relative; flex: 0 1 360px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 20px; background: #005470; box-shadow: 0 18px 44px rgba(0,59,82,.18); }
+.team-grid .team-card.revealed { transition: opacity .6s ease, transform .35s ease, box-shadow .35s ease; }
+.team-grid .team-card:hover { transform: translateY(-8px); box-shadow: 0 30px 60px rgba(0,59,82,.3); }
+.team-photo { position: absolute; inset: 0; }
+.team-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; transition: transform .6s ease; }
+.team-card:hover .team-photo img { transform: scale(1.05); }
+.team-info { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 18px 20px; text-align: left; background: rgba(255,255,255,.96); border-radius: 14px; }
+.team-info::before { content: ""; position: absolute; left: 20px; top: -2px; width: 44px; height: 4px; border-radius: 4px; background: var(--color-accent); }
+.team-card h3 { font-size: 1.3rem; margin-bottom: 6px; }
+.team-title { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-steel); }
+.team-area { display: block; margin-top: 2px; font-size: .9rem; color: var(--color-slate); }
+.team-card p { margin-top: 10px; font-size: .84rem; line-height: 1.55; }
+@media (max-width: 480px) { .team-card { flex-basis: 100%; } .team-grid .team-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .team-photo img, .team-grid .team-card.revealed { transition: none; } .team-card:hover .team-photo img { transform: none; } }
+
+/* ===== How we work: timeline ===== */
+.process-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 44px 0; }
+.process-list .process-step { display: block; position: relative; padding: 34px 28px 0 0; border: 0; border-top: 1px solid #b9d3e2; }
+.process-list .process-step::before { content: ""; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 5px rgba(0,84,112,.1); }
+.process-list .process-num { display: block; width: auto; height: auto; margin-bottom: 10px; border-radius: 0; background: none; box-shadow: none; color: var(--color-steel); font-size: .74rem; font-weight: 600; letter-spacing: .14em; }
+.process-list .process-num::before { content: "STEP "; }
+.process-list .process-step h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.process-list .process-step p { font-size: .9rem; line-height: 1.7; }
+@media (max-width: 600px) {
+  .process-list { grid-template-columns: 1fr; gap: 0; }
+  .process-list .process-step { border-top: 0; border-left: 1px solid #b9d3e2; margin-left: 6px; padding: 0 0 30px 26px; }
+  .process-list .process-step::before { top: 3px; left: -6px; }
+  .process-list .process-step:last-child { border-left-color: transparent; padding-bottom: 0; }
+}

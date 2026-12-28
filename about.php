@@ -122,18 +122,24 @@ include __DIR__ . '/includes/header.php';
             <span class="eyebrow">Meet the team</span>
             <h2>The experienced leaders driving your digital success.</h2>
         </div>
-        <div class="testimonial-grid">
-            <?php foreach (authors() as $member): ?>
-            <div class="testimonial-card" data-reveal style="text-align: center;">
-                <div class="testimonial-avatar" style="width: 96px; height: 96px; margin: 0 auto 18px;">
-                    <?php if (!empty($member['photo'])): ?>
-                    <img loading="lazy" decoding="async" src="<?php echo e(SITE_URL . '/' . ltrim($member['photo'], '/')); ?>" alt="<?php echo e($member['name']); ?>" width="96" height="96" loading="lazy" onerror="this.style.display='none'">
-                    <?php endif; ?>
+        <div class="team-grid">
+            <?php $fallback = SITE_URL . '/assets/img/team/user.png';
+            foreach (authors() as $member):
+                $photo = trim((string)($member['photo'] ?? ''));
+                // no photo, or the file is not on the server -> show the user icon
+                $src = ($photo !== '' && is_file(__DIR__ . '/' . ltrim($photo, '/'))) ? SITE_URL . '/' . ltrim($photo, '/') : $fallback; ?>
+            <?php [$title, $area] = array_pad(array_map('trim', explode('—', (string)$member['role'], 2)), 2, ''); ?>
+            <article class="team-card" data-reveal>
+                <div class="team-photo">
+                    <img loading="lazy" decoding="async" src="<?php echo e($src); ?>" alt="<?php echo e($member['name']); ?>" width="360" height="450" onerror="this.onerror=null;this.src='<?php echo e($fallback); ?>'">
                 </div>
-                <h3 style="margin-bottom: 4px;"><?php echo e($member['name']); ?></h3>
-                <span style="color: var(--color-slate); font-size: 0.9rem;"><?php echo e($member['role']); ?></span>
-                <?php if (!empty($member['bio'])): ?><p style="font-size:0.9rem; margin-top:10px;"><?php echo e($member['bio']); ?></p><?php endif; ?>
-            </div>
+                <div class="team-info">
+                    <h3><?php echo e($member['name']); ?></h3>
+                    <span class="team-title"><?php echo e($title); ?></span>
+                    <?php if ($area !== ''): ?><span class="team-area"><?php echo e($area); ?></span><?php endif; ?>
+                    <?php if (!empty($member['bio'])): ?><p><?php echo e($member['bio']); ?></p><?php endif; ?>
+                </div>
+            </article>
             <?php endforeach; ?>
         </div>
     </div>
